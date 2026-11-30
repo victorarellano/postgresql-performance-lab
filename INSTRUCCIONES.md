@@ -62,6 +62,12 @@ Después de la consolidación documental y antes del cierre definitivo, evaluar 
 
 La documentación técnica de capítulos, laboratorios, scripts y `docs/FINDINGS.md` debe ser impersonal, autónoma, reproducible y reutilizable. No describir quién respondió, comprendió o necesitó refuerzo; expresar fundamentos, hipótesis, procedimientos, resultados y límites técnicos sin referencias personales. Conservar las evidencias y distinguir conocimientos conceptuales de hechos comprobados. Registrar comprensión, dudas y refuerzos en `docs/LEARNING-LOG.md`; estados en `ROADMAP.md`; decisiones de mejora en `docs/RETROSPECTIVES.md`. Revisar integralmente esta separación antes de entregar la documentación.
 
+## Calidad pedagógica de la documentación
+
+Construir material de aprendizaje técnico autónomo y progresivo, no solamente un registro de actividades. Contextualizar el problema, desarrollar fundamentos y ejemplos explicados, y relacionarlos con hipótesis, procedimientos, evidencias, interpretación y conclusiones.
+
+Conservar durante cada unidad funcional las explicaciones y razonamientos técnicos relevantes, sin reproducir conversaciones ni referencias personales. Antes de cada consolidación, verificar que el contenido permita comprender y reproducir el aprendizaje sin consultar las conversaciones originales, aplicando los criterios de calidad pedagógica de `METHODOLOGY.md`.
+
 ## Responsabilidades
 
 El estudiante administra el repositorio, guarda imágenes, incorpora archivos, realiza commits y publica. El asistente consulta y verifica GitHub y entrega archivos descargables; no modifica el repositorio remoto sin solicitud expresa. Distinguir archivos entregados de archivos publicados.

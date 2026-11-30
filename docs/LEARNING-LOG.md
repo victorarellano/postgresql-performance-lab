@@ -29,6 +29,20 @@
 - No se requieren nuevos ejercicios ni evidencias. Ver [retrospectiva 01](RETROSPECTIVES.md).
 - Estado: mejoras aprobadas y cambios aplicados al proyecto.
 
+## 2026-11-30 - Módulo 01 (inicio)
+
+- Objetivo: interpretar planes estimados y reales, cardinalidad, tiempos y actividad de buffers en PostgreSQL 17.
+- Alcance aprobado: diagnóstico, sin creación de índices permanentes ni cambios globales de configuración.
+- Laboratorios acordados:
+  - 01.1 Fundamentos de los planes de ejecución (30–45 min).
+  - 01.2 EXPLAIN y estimaciones del planificador (35–50 min).
+  - 01.3 EXPLAIN ANALYZE y ejecución real (40–60 min).
+  - 01.4 BUFFERS y acceso a datos (40–60 min).
+  - 01.5 Interpretación de planes con múltiples nodos (45–60 min).
+  - 01.6 Diagnóstico integrador (30–45 min).
+- Decisiones: mejoras M-005 a M-008 aprobadas; conservar metodología experimental y enriquecer calidad pedagógica. Ver [acuerdo metodológico](RETROSPECTIVES.md).
+- Estado: en curso, 0 de 6 laboratorios validados. Pendientes: publicación y sincronización de cambios metodológicos, diseño técnico de 01.1 y verificación del ambiente actual.
+
 ## Plantilla de sesión
 - Fecha y módulo:
 - Objetivo:
