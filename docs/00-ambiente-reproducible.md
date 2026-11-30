@@ -273,7 +273,7 @@ Resultado: performance_lab, 7550 kB, false. Se conserva public y se crea un esqu
 
 ### Paso 2. Modelo relacional
 
-Ejecutar [01-create-schema.sql](../sql/01-create-schema.sql) en performance_lab. Crea lab, customers, products y sales en una transacción. Claves primarias en customer_id, product_id y sale_id; sales referencia ambos catálogos. Restricciones NOT NULL y CHECK de precio, cantidad y estado. La captura prueba existencia de tablas, no salida de ejecución.
+Ejecutar [01-create-schema.sql](./sql/tema-00/01-create-schema.sql) en performance_lab. Crea lab, customers, products y sales en una transacción. Claves primarias en customer_id, product_id y sale_id; sales referencia ambos catálogos. Restricciones NOT NULL y CHECK de precio, cantidad y estado. La captura prueba existencia de tablas, no salida de ejecución.
 
 ```mermaid
 erDiagram
@@ -312,7 +312,7 @@ Libre: C 82,14; E 265,51; F 1862,84 GiB. No se identificó qué unidad contiene 
 
 ### Paso 3.4. Generación
 
-Ejecutar [02-generate-data.sql](../sql/02-generate-data.sql) sobre tablas vacías. Usa generate_series, aritmética modular, fechas fijas desde 2024-01-01 y CASE para distribuir estados; 5 regiones, 10 categorías. Puede generar correlaciones artificiales. COMMIT exitoso; pgAdmin informó 14,692 segundos en una ejecución, no benchmark.
+Ejecutar [02-generate-data.sql](./sql/tema-00/02-generate-data.sql) sobre tablas vacías. Usa generate_series, aritmética modular, fechas fijas desde 2024-01-01 y CASE para distribuir estados; 5 regiones, 10 categorías. Puede generar correlaciones artificiales. COMMIT exitoso; pgAdmin informó 14,692 segundos en una ejecución, no benchmark.
 
 **Evidencia 00-22 - Carga sintética completada**
 
@@ -320,7 +320,7 @@ Ejecutar [02-generate-data.sql](../sql/02-generate-data.sql) sobre tablas vacía
 
 ### Paso 4.1. Cardinalidad
 
-Ejecutar bloque 1 de [03-validate-data.sql](../sql/03-validate-data.sql). COUNT(*) devolvió 10.000 clientes, 1.000 productos y 1.000.000 ventas, total 1.011.000.
+Ejecutar bloque 1 de [03-validate-data.sql](./sql/tema-00/03-validate-data.sql). COUNT(*) devolvió 10.000 clientes, 1.000 productos y 1.000.000 ventas, total 1.011.000.
 
 **Evidencia 00-23 - Cardinalidades exactas**
 
