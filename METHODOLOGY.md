@@ -6,7 +6,7 @@ Aprender por descubrimiento, evidencia y transferencia. No imponer duración fij
 
 ## Preparación y aprobación del capítulo
 
-Consultar README, ROADMAP, INSTRUCCIONES, este documento, documentación previa, LEARNING-LOG y hallazgos pertinentes. Identificar lo ya validado. Informar cualquier referencia necesaria no disponible.
+Antes de comenzar o retomar un capítulo o laboratorio, consultar `README.md`, `ROADMAP.md`, `INSTRUCCIONES.md`, este documento, la documentación del capítulo y laboratorio anteriores cuando existan, `docs/LEARNING-LOG.md` y los hallazgos pertinentes de `docs/FINDINGS.md`. Verificar actividades y evidencias ya validadas para evitar duplicaciones. Informar referencias necesarias no disponibles; no asumir su contenido ni iniciar actividades que dependan de información esencial no confirmada.
 
 Presentar objetivo y contexto, alcance y exclusiones, tabla de laboratorios con identificadores NN.1, NN.2, etc., actividades y validaciones, estimaciones orientativas de duración, arquitectura conceptual (Mermaid cuando aporte claridad), reutilización, prerrequisitos, riesgos y criterios de cierre. Diferenciar propuesta de arquitectura comprobada. Solicitar aprobación del alcance antes de diseñar e implementar.
 
@@ -41,9 +41,13 @@ Se propone `docs/images/tema-NN/` para imágenes; confirmar la estructura real a
 
 ## Estructura por laboratorio
 
+Cada capítulo y laboratorio debe incluir estado, objetivo, conceptos, prerrequisitos, escenario inicial, instrucciones paso a paso, hipótesis, evidencias, resultados esperados y obtenidos, validación, problemas encontrados, aprendizajes y referencias pertinentes. Presentar arquitectura conceptual cuando aporte claridad.
+
 README.md (objetivo, instrucciones y criterios), setup.sql y exercise.sql cuando correspondan, RESULTS.md (hipótesis, métricas, planes y conclusión), carpeta evidence/ si hay salidas extensas, cleanup.sql si procede. Mantener las soluciones separadas de las instrucciones iniciales. Consolidar además la documentación del capítulo en un Markdown completo con alcance, arquitectura cuando corresponda, laboratorios, evidencias junto a cada paso, resultados, problemas, aprendizajes y referencias; verificar ubicación y rutas en el repositorio antes de fijarlas.
 
 ## Criterios de cierre
+
+Usar los estados de `ROADMAP.md`: ⬜ Pendiente (no iniciado), 🟨 En curso (estudio o implementación), 🟦 Revisado (conceptos estudiados sin validación práctica), ✅ Completado (conocimientos y ejercicios validados), 🔁 Reforzar (brechas que requieren práctica o revisión) y ⛔ Bloqueado (dependencia que impide avanzar). Un tema completado puede volver a Reforzar. Proponer práctica específica ante brechas, reutilizar conocimientos anteriores y ajustar el ritmo al progreso real.
 
 El estudiante interpreta evidencias, justifica el diagnóstico y la intervención, verifica resultados y explica límites y aplicación a otro escenario. Registrar estado y dudas pendientes. Un resultado negativo puede ser un aprendizaje válido. Utilizar los estados de ROADMAP.md; no marcar Completado sin validación práctica. Evaluar un escenario integrador solo si aporta una comprobación nueva y su alcance fue acordado.
 
@@ -71,6 +75,10 @@ Mantener los controles experimentales, las evidencias, los criterios de cierre y
 
 Consolidar cada dos laboratorios abordados y al cierre del capítulo, respetando cortes acordados. Antes de editar, releer la versión vigente y conservar contenido anterior. Entregar Markdown completo descargable en UTF-8 con BOM; para ROADMAP.md entregar el fragmento identificable o archivo completo cuando se acuerde, y para LEARNING-LOG y FINDINGS las incorporaciones pertinentes sin reescribir el historial. Actualizar el estado del capítulo y ROADMAP al cambiar el progreso, sin confundir actualización de estado con consolidación técnica.
 
-Verificar numeración, rutas, resultados, estados, acentos, ausencia de secretos y comentarios editoriales. Separar contenido técnico del proceso documental y distinguir hallazgos reutilizables de detalles del capítulo. El estudiante guarda imágenes, incorpora archivos, realiza commits y publica. El asistente consulta y verifica GitHub; no escribe en remoto sin petición expresa. Identificar archivos pendientes de publicación.
+Verificar numeración, rutas, resultados, estados, acentos, ausencia de secretos y comentarios editoriales. Separar contenido técnico del proceso documental y distinguir hallazgos reutilizables de detalles del capítulo. El estudiante guarda imágenes, incorpora archivos, realiza commits y publica. El asistente consulta y verifica GitHub; no escribe en remoto sin petición expresa. Identificar archivos pendientes de publicación. Excluir comentarios internos e iteraciones sin valor pedagógico. Validar cada laboratorio y registrar resultados, dudas y estado. Mantener los enlaces del ROADMAP a la documentación publicada, verificando las rutas antes de incorporarlos. El temario se define exclusivamente en ROADMAP; ampliarlo o reorganizarlo solo previa revisión con el estudiante.
+
+## Diagnóstico y seguridad
+
+Registrar errores y hallazgos reutilizables en `docs/FINDINGS.md` con síntomas, evidencias, diagnóstico, solución y alcance. No atribuir problemas al optimizador, índices, configuración, almacenamiento o concurrencia sin evidencia suficiente. Distinguir hechos verificados, hipótesis y recomendaciones. No utilizar exclusivamente costos estimados como prueba de mejora. Advertir antes de operaciones destructivas o que modifiquen datos. No incorporar credenciales reales, contraseñas, tokens ni información sensible al repositorio.
 
 Referencia principal: https://www.postgresql.org/docs/17/
