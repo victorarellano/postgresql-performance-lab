@@ -20,7 +20,7 @@ Seleccionar el título de un capítulo para acceder a su documentación cuando e
 | ID | Tema | Evidencia esperada | Estado |
 |---|---|---|---|
 | 00 | [Ambiente reproducible](docs/00-ambiente-reproducible.md) | Versión, conexión y carga verificadas | ✅ `Completado` |
-| 01 | EXPLAIN, ANALYZE, BUFFERS | Interpretación de nodos, filas, tiempos y accesos | 🟨 `En curso` |
+| 01 | [EXPLAIN, ANALYZE, BUFFERS](docs/01-explain-analyze-buffers.md) | Interpretación de nodos, filas, tiempos y accesos | 🟨 `En curso` |
 | 02 | Índices | Comparación de índices simples, compuestos, parciales y de cobertura | ⬜ `Pendiente` |
 | 03 | Consultas | Comparación de JOIN, filtros, agregaciones y ordenamientos | ⬜ `Pendiente` |
 | 04 | Planner y estadísticas | Diagnóstico de estimaciones y cardinalidad | ⬜ `Pendiente` |
@@ -28,6 +28,10 @@ Seleccionar el título de un capítulo para acceder a su documentación cuando e
 | 06 | Mantenimiento | Evidencias de VACUUM, autovacuum y almacenamiento | ⬜ `Pendiente` |
 | 07 | Monitoreo | Diagnóstico mediante pg_stat_statements y vistas del sistema | ⬜ `Pendiente` |
 | 08 | Caso integrador | Informe autónomo de diagnóstico y optimización | ⬜ `Pendiente` |
+
+## Avance del capítulo 01
+
+1 de 6 laboratorios completados: 01.1. Siguiente: 01.2 — EXPLAIN y estimaciones del planificador.
 
 ## Seguimiento del aprendizaje
 

@@ -50,6 +50,27 @@
 - Aplicación: comparar huellas ordenadas, verificar conexión antes de ejecutar y usar base separada para evitar borrar originales. MD5 no garantiza igualdad absoluta ni física; no elimina necesidad de backups. No usar down -v para preservar datos.
 - Referencias: [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/), [CREATE DATABASE](https://www.postgresql.org/docs/17/sql-createdatabase.html).
 
+## F-008 - Existencia de índice no implica utilización
+- Laboratorio: 01.1; PostgreSQL 17.12.
+- Observación: [inventario](images/tema-01/01-01-contexto-ambiente.png), [Seq Scan](images/tema-01/01-02-plan-acceso-tabla.png), [Filter](images/tema-01/01-03-plan-filtrado.png), [Index Scan](images/tema-01/01-04-plan-clave-primaria.png).
+- Interpretación: el índice de customer_id no se seleccionó para recuperar toda la tabla ni para filtrar por region; sí para igualdad por ID. Filter e Index Cond tienen responsabilidades diferentes.
+- Aplicación: revisar condiciones y columnas solicitadas antes de recomendar índices. No se midió rendimiento real.
+- Referencia: [Using EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html).
+
+## F-009 - Ordenamiento y jerarquía del plan
+- Laboratorio: 01.1; PostgreSQL 17.12.
+- Observación: [Sort sobre Seq Scan](images/tema-01/01-05-plan-jerarquia-nodos.png) al ordenar por name.
+- Interpretación: el índice existente no proporciona el orden requerido; Sort consume filas del hijo. Sort Key es propiedad, no nodo.
+- Aplicación: identificar dependencias y flujo antes de analizar tiempos; no inferir algoritmo, memoria o disco temporal de EXPLAIN sin ANALYZE.
+- Referencia: [Indexes and ORDER BY](https://www.postgresql.org/docs/17/indexes-ordering.html).
+
+## F-010 - Index Only Scan no garantiza ausencia de acceso al heap
+- Laboratorio: 01.1; PostgreSQL 17.12.
+- Observación: [Index Only Scan](images/tema-01/01-06-plan-index-only-scan.png) al proyectar únicamente customer_id con igualdad por clave primaria.
+- Interpretación: el índice contiene los valores solicitados; la visibilidad puede exigir acceso al heap. No se midieron Heap Fetches ni tiempos.
+- Aplicación: comprobar Heap Fetches con EXPLAIN ANALYZE y comparar consultas funcionalmente equivalentes antes de afirmar mejoras.
+- Referencia: [Index-Only Scans](https://www.postgresql.org/docs/17/indexes-index-only-scans.html).
+
 ## Plantilla de hallazgo
 - ID y título:
 - Laboratorio y versión PostgreSQL:

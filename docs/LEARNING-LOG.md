@@ -43,6 +43,15 @@
 - Decisiones: mejoras M-005 a M-008 aprobadas; conservar metodología experimental y enriquecer calidad pedagógica. Ver [acuerdo metodológico](RETROSPECTIVES.md).
 - Estado: en curso, 0 de 6 laboratorios validados. Pendientes: publicación y sincronización de cambios metodológicos, diseño técnico de 01.1 y verificación del ambiente actual.
 
+## 2026-11-30 - Módulo 01 (corte excepcional 01.1)
+
+- Actividades: diseño aprobado, ambiente verificado y cuatro experimentos completados; aplicación adicional Index Only Scan. Ver [capítulo 01](01-explain-analyze-buffers.md), evidencias 01-01 a 01-06.
+- Conocimientos demostrados: estrategias de acceso, Filter frente a Index Cond, jerarquía y ordenamiento; cuatro hipótesis confirmadas.
+- Evaluación: identificación correcta de Index Only Scan y ausencia de Sort. Se aclaró la diferencia entre comportamiento esperado y comprobado, visibilidad del heap y ausencia de tiempos reales. La evaluación se dio por validada tras la aclaración del estudiante; no se realizó una segunda prueba.
+- Observaciones para retrospectiva: explicar alternativas antes de pedir hipótesis; distinguir preguntas sobre escenario concreto, teoría general y evidencia medida. No constituyen cambios metodológicos aprobados.
+- Decisiones: corte excepcional solicitado al terminar 01.1; documentación impersonal y autónoma. Sin cambios de datos, índices o configuración.
+- Estado: 01.1 completado pedagógicamente; capítulo en curso, 1 de 6. Pendiente publicación y verificación de seis capturas y documentos; siguiente 01.2, previa preparación y aprobación del diseño.
+
 ## Plantilla de sesión
 - Fecha y módulo:
 - Objetivo:
