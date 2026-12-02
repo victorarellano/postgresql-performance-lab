@@ -71,6 +71,27 @@
 - Aplicación: comprobar Heap Fetches con EXPLAIN ANALYZE y comparar consultas funcionalmente equivalentes antes de afirmar mejoras.
 - Referencia: [Index-Only Scans](https://www.postgresql.org/docs/17/indexes-index-only-scans.html).
 
+## F-011 - Menor cardinalidad no implica menor costo de un recorrido completo
+- Laboratorio: 01.2; PostgreSQL 17.12.
+- Observación: [sin filtro](images/tema-01/01-08-plan-costos-seq-scan.png) costo 174, filas 10000; [con filtro](images/tema-01/01-10-plan-costos-seq-scan-filtro.png) costo 199, filas 2000. [completed](images/tema-01/01-13-plan-costos-status-completed.png) y [pending](images/tema-01/01-14-plan-costos-status-pending.png) costo 20765 con cardinalidades distintas.
+- Interpretación: para estos recorridos completos y proyección simple, el filtro se cobra por tupla considerada, no emitida. Las expresiones de salida y otras operaciones pueden depender de cardinalidad de salida.
+- Aplicación: separar trabajo de acceso, filtrado y salida; no deducir tiempos ni mejoras de costos estimados.
+- Referencia: [Using EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html).
+
+## F-012 - MCV permite reconstruir cardinalidades de igualdad
+- Laboratorio: 01.2; PostgreSQL 17.12.
+- Observación: [conteo](images/tema-01/01-09-distribucion-real-region.png), [MCV region](images/tema-01/01-11-estadisticas-distribucion-region.png), [MCV status](images/tema-01/01-12-estadisticas-distribucion-status.png). Region 1: 10000 × 0,2 = 2000, coincidente con conteo. Status: 900700, 79633 y 19667 estimadas, coincidentes con planes.
+- Interpretación: estadísticas representan frecuencias individuales; histograma NULL es coherente cuando MCV cubre la distribución. No se repitió conteo actual de sales.
+- Aplicación: contrastar pg_class, pg_stats y planes; comprobar cardinalidad real antes de atribuir discrepancias a muestreo o desactualización.
+- Referencia: [Row Estimation Examples](https://www.postgresql.org/docs/17/row-estimation-examples.html).
+
+## F-013 - Cardinalidad influye en el costo de Gather y elección de paralelismo
+- Laboratorio: 01.2; PostgreSQL 17.12.
+- Observación: [plan cancelled](images/tema-01/01-15-plan-costos-status-cancelled.png), [parámetros](images/tema-01/01-16-contexto-modelo-costos-paralelo.png); dos workers previstos, divisor 2,4; hijo 13473,33; Gather 16440,03.
+- Interpretación: costo CPU dividido por factor paralelo; costo de páginas no dividido; preparación 1000 y comunicación 0,1 × 19667. La comparación reconstruida explica coherentemente selección frente a recorridos seriales; alternativas no seleccionadas son hipotéticas.
+- Aplicación: comparar costos completos de planes; no generalizar umbral calculado de 6,29 % ni confundir modificar constantes con mejorar ejecución. No se iniciaron trabajadores mediante EXPLAIN ni se midieron tiempos.
+- Referencia: [costsize.c 17.12](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/optimizer/path/costsize.c), funciones cost_seqscan, get_parallel_divisor y cost_gather.
+
 ## Plantilla de hallazgo
 - ID y título:
 - Laboratorio y versión PostgreSQL:

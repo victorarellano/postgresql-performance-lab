@@ -31,7 +31,7 @@ Seleccionar el título de un capítulo para acceder a su documentación cuando e
 
 ## Avance del capítulo 01
 
-1 de 6 laboratorios completados: 01.1. Siguiente: 01.2 — EXPLAIN y estimaciones del planificador.
+1 de 6 laboratorios completados: 01.1. 01.2 — EXPLAIN y estimaciones del planificador en curso: unidades 1–3 y ampliación paralela validadas. Siguiente: unidad 4, costos de acceso mediante índices; después width y evaluación integradora.
 
 ## Seguimiento del aprendizaje
 

@@ -1,8 +1,8 @@
-﻿# 01 — EXPLAIN, ANALYZE y BUFFERS
+﻿# 01 - EXPLAIN, ANALYZE y BUFFERS
 
 [Inicio](../README.md) · [Roadmap](../ROADMAP.md) · [Capítulo anterior](00-ambiente-reproducible.md)
 
-**Estado:** 🟨 En curso — 1 de 6 laboratorios validados. Corte: 2026-11-30.
+**Estado:** 🟨 En curso - 1 de 6 laboratorios validados. Corte: 2026-12-02.
 
 ## Objetivo y alcance
 
@@ -11,13 +11,13 @@ Interpretar cómo PostgreSQL selecciona y ejecuta planes, distinguir estimacione
 | Laboratorio | Objetivo | Estado |
 |---|---|---|
 | 01.1 | Fundamentos de los planes de ejecución | Completado |
-| 01.2 | EXPLAIN y estimaciones del planificador | Pendiente |
+| 01.2 | EXPLAIN y estimaciones del planificador | En curso |
 | 01.3 | EXPLAIN ANALYZE y ejecución real | Pendiente |
 | 01.4 | BUFFERS y acceso a datos | Pendiente |
 | 01.5 | Interpretación de planes con múltiples nodos | Pendiente |
 | 01.6 | Diagnóstico integrador | Pendiente |
 
-## 01.1 — Fundamentos de los planes de ejecución
+## 01.1 - Fundamentos de los planes de ejecución
 
 ### Objetivo y prerrequisitos
 
@@ -82,9 +82,9 @@ CREATE UNIQUE INDEX customers_pkey ON lab.customers USING btree (customer_id)
 
 La tabla contiene `customer_id` (integer), `name` (varchar(100)) y `region` (varchar(50)). Solo la primera columna está indexada. El conteo ejecutado verifica volumen, no distribución ni condiciones de caché.
 
-![01-01 — Verificación de base, versión, filas e índice](images/tema-01/01-01-contexto-ambiente.png)
+![01-01 - Verificación de base, versión, filas e índice](images/tema-01/01-01-contexto-ambiente.png)
 
-### 4. Experimento 1 — Acceso completo
+### 4. Experimento 1 - Acceso completo
 
 **Problema:** determinar si disponer de una clave primaria implica utilizar su índice al solicitar toda la tabla.
 
@@ -101,11 +101,11 @@ Plan observado:
 Seq Scan on customers
 ```
 
-![01-02 — Plan de acceso completo](images/tema-01/01-02-plan-acceso-tabla.png)
+![01-02 - Plan de acceso completo](images/tema-01/01-02-plan-acceso-tabla.png)
 
 `Seq Scan` es el tipo de nodo; `on customers` identifica la relación. El único nodo es raíz y hoja. La hipótesis queda confirmada respecto a la selección del plan. No se han medido filas procesadas, páginas ni tiempos reales.
 
-### 5. Experimento 2 — Acceso con filtrado
+### 5. Experimento 2 - Acceso con filtrado
 
 Acceder a registros y filtrar registros son responsabilidades distintas. Una consulta que devuelve pocas filas puede necesitar examinar toda la tabla si no existe un mecanismo adecuado para localizar candidatos.
 
@@ -123,13 +123,13 @@ Seq Scan on customers
   Filter: ((region)::text = 'Norte'::text)
 ```
 
-![01-03 — Recorrido secuencial con filtro](images/tema-01/01-03-plan-filtrado.png)
+![01-03 - Recorrido secuencial con filtro](images/tema-01/01-03-plan-filtrado.png)
 
 `Filter` es una propiedad del nodo, no un segundo nodo. La representación `::text` expresa conversiones de tipo compatibles con varchar; no demuestra un problema de rendimiento. La hipótesis queda confirmada. No se verificó cuántas filas pertenecen a Norte ni cuántas se descartarían durante la ejecución.
 
 **Transferencia:** reducir filas devueltas no implica reducir filas examinadas ni páginas accedidas.
 
-### 6. Experimento 3 — Búsqueda por clave primaria
+### 6. Experimento 3 - Búsqueda por clave primaria
 
 La igualdad sobre una clave primaria limita el resultado lógico a cero o una fila. El índice permite localizar candidatos, pero no contiene name ni region. Para SELECT * se requiere recuperar esas columnas del heap si existe una fila visible.
 
@@ -147,11 +147,11 @@ Index Scan using customers_pkey on customers
   Index Cond: (customer_id = 500)
 ```
 
-![01-04 — Acceso mediante clave primaria](images/tema-01/01-04-plan-clave-primaria.png)
+![01-04 - Acceso mediante clave primaria](images/tema-01/01-04-plan-clave-primaria.png)
 
 La hipótesis queda confirmada. El plan contiene un único nodo que involucra índice y tabla. `Index Cond` restringe la búsqueda mediante el índice; `Filter` evalúa condiciones sobre candidatos obtenidos por el nodo. Ambas propiedades pueden coexistir. No se comprobó la existencia de la fila mediante esta consulta EXPLAIN ni se midió una mejora de rendimiento.
 
-### 7. Experimento 4 — Jerarquía y ordenamiento
+### 7. Experimento 4 - Jerarquía y ordenamiento
 
 Un plan es un árbol: la raíz produce el resultado final; un padre consume resultados de sus hijos; una hoja no tiene hijos. Además de accesos existen nodos como Sort, Aggregate, Hash Join y Limit. La indentación y `->` identifican relaciones en el formato textual. Leer desde la raíz ayuda a reconocer dependencias; desde las hojas ayuda a entender el flujo de datos. No es una cronología estricta: el ejecutor solicita filas a los hijos según demanda.
 
@@ -172,7 +172,7 @@ Sort
   ->  Seq Scan on customers
 ```
 
-![01-05 — Jerarquía de nodos](images/tema-01/01-05-plan-jerarquia-nodos.png)
+![01-05 - Jerarquía de nodos](images/tema-01/01-05-plan-jerarquia-nodos.png)
 
 ```mermaid
 flowchart BT
@@ -184,7 +184,7 @@ flowchart BT
 
 La hipótesis queda confirmada. Sort Key es una propiedad, no un nodo. El diagrama representa flujo conceptual, no una medición. No se conoce el algoritmo de ordenamiento, memoria consumida ni uso de disco temporal.
 
-### 8. Aplicación integradora — Index Only Scan
+### 8. Aplicación integradora - Index Only Scan
 
 Si solo se solicita la clave indexada, el índice contiene los valores necesarios. La igualdad sobre una clave única implica como máximo una fila, por lo que no se necesita ordenar; además, el B-tree puede proporcionar orden compatible.
 
@@ -201,7 +201,7 @@ Index Only Scan using customers_pkey on customers
   Index Cond: (customer_id = 500)
 ```
 
-![01-06 — Acceso Index Only Scan](images/tema-01/01-06-plan-index-only-scan.png)
+![01-06 - Acceso Index Only Scan](images/tema-01/01-06-plan-index-only-scan.png)
 
 PostgreSQL utiliza MVCC para decidir qué versiones son visibles. El índice B-tree no almacena toda la información de visibilidad. El Visibility Map registra, por página del heap, si todas las tuplas son visibles para todas las transacciones. Si la página correspondiente está marcada all-visible, puede evitarse la consulta al heap; de lo contrario, se requiere comprobar la visibilidad en la tabla.
 
@@ -220,7 +220,7 @@ Index Only Scan no garantiza cero accesos al heap. Heap Fetches, disponible en e
 
 | Caso | Plan observado | Propiedad | Nodos |
 |---|---|---|---:|
-| Tabla completa | Seq Scan | — | 1 |
+| Tabla completa | Seq Scan | - | 1 |
 | Filtro region | Seq Scan | Filter | 1 |
 | Igualdad por ID | Index Scan | Index Cond | 1 |
 | Orden por name | Sort + Seq Scan | Sort Key | 2 |
@@ -232,7 +232,7 @@ Cuatro hipótesis experimentales confirmadas y una aplicación adicional observa
 
 Se validó la interpretación de estrategias, propiedades y jerarquía, y se aclararon los límites de EXPLAIN y de Index Only Scan. Estado pedagógico: Completado. El siguiente laboratorio introducirá costos, filas estimadas, ancho y selectividad. Para reproducir el diagnóstico en otra tabla, inventariar índices y columnas, formular hipótesis, obtener el plan y separar selección estimada de comportamiento medido.
 
-### Referencias oficiales — PostgreSQL 17
+### Referencias oficiales - PostgreSQL 17
 
 - [Using EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html)
 - [EXPLAIN](https://www.postgresql.org/docs/17/sql-explain.html)
@@ -241,3 +241,293 @@ Se validó la interpretación de estrategias, propiedades y jerarquía, y se acl
 - [Combining Multiple Indexes](https://www.postgresql.org/docs/17/indexes-bitmap-scans.html)
 - [Index-Only Scans](https://www.postgresql.org/docs/17/indexes-index-only-scans.html)
 - [Visibility Map](https://www.postgresql.org/docs/17/storage-vm.html)
+
+## 01.2 - EXPLAIN y estimaciones del planificador
+
+**Estado:** En curso. Unidades 1–3 y ampliación paralela validadas; unidades 4–5 y evaluación pendientes.
+
+### Objetivo y escenario
+
+Comprender cómo el planificador estima trabajo y cardinalidad antes de ejecutar una consulta. Se reutiliza PostgreSQL 17.12, `performance_lab`, pgAdmin y los datos sintéticos del capítulo 00. El laboratorio es de diagnóstico: no modifica datos, índices ni configuración; no mide tiempos reales ni actividad de buffers. Las consultas de catálogo y conteo sí se ejecutan; los EXPLAIN aquí utilizados no ejecutan la consulta principal.
+
+### Unidad 1 - Contexto del modelo de costos
+
+El costo es una magnitud relativa, no tiempo en milisegundos. El planificador utiliza una escala en la que el acceso secuencial a una página vale por defecto una unidad. Combina trabajo de acceso y CPU para comparar alternativas.
+
+| Constante | Valor predeterminado y observado | Significado |
+|---|---:|---|
+| seq_page_cost | 1 | Acceso secuencial a una página |
+| random_page_cost | 4 | Acceso no secuencial a una página |
+| cpu_tuple_cost | 0,01 | Procesamiento básico de una tupla |
+| cpu_index_tuple_cost | 0,005 | Procesamiento de una entrada de índice |
+| cpu_operator_cost | 0,0025 | Costo básico de un operador o función |
+
+Por ejemplo, ocho accesos secuenciales ponderados cuestan 8; tres accesos aleatorios ponderados cuestan 12. Es una ilustración, no un modelo completo de Index Scan ni una medición de latencia. En esta escala, procesar 100 tuplas, 200 entradas de índice o 400 operadores de costo básico equivale aritméticamente a una unidad, sin implicar igualdad temporal real.
+
+El catálogo `pg_class` proporciona estimaciones de páginas (`relpages`), tuplas vivas (`reltuples`) y páginas all-visible (`relallvisible`). No es un inventario en tiempo real; el planificador puede ajustar estimaciones según el tamaño actual. Se comprueba además si el tablespace tiene constantes particulares.
+
+```sql
+SELECT
+    current_database() AS database_name,
+    current_setting('server_version') AS pg_version,
+    current_setting('block_size')::integer AS block_size_bytes,
+    current_setting('seq_page_cost')::numeric AS seq_page_cost,
+    current_setting('random_page_cost')::numeric AS random_page_cost,
+    current_setting('cpu_tuple_cost')::numeric AS cpu_tuple_cost,
+    current_setting('cpu_index_tuple_cost')::numeric AS cpu_index_tuple_cost,
+    current_setting('cpu_operator_cost')::numeric AS cpu_operator_cost,
+    current_setting('effective_cache_size') AS effective_cache_size,
+    c.relpages, c.reltuples, c.relallvisible,
+    pg_relation_size(c.oid) AS heap_size_bytes,
+    c.reltablespace, t.spcoptions AS tablespace_options
+FROM pg_class c
+LEFT JOIN pg_tablespace t ON t.oid = CASE
+    WHEN c.reltablespace = 0 THEN (
+        SELECT dattablespace FROM pg_database
+        WHERE datname = current_database()
+    ) ELSE c.reltablespace END
+WHERE c.oid = 'lab.customers'::regclass;
+```
+
+![01-07 - Contexto del modelo de costos](images/tema-01/01-07-contexto-modelo-costos.png)
+
+| Indicador | Observado |
+|---|---:|
+| Base / versión | performance_lab / 17.12 |
+| block_size | 8192 bytes |
+| effective_cache_size | 4 GB |
+| relpages | 74 |
+| reltuples | 10000 |
+| relallvisible | 74 |
+| heap_size_bytes | 606208 |
+| reltablespace | 0 |
+| tablespace_options | NULL |
+
+El heap ocupa 606208 / 8192 = 74 páginas (592 KiB), coincidiendo con el catálogo. La densidad media estimada es 10000 / 74 = 135,14 filas por página, no una ocupación uniforme. No se observaron opciones de costo particulares del tablespace predeterminado. `effective_cache_size` es una estimación para el planificador, no una reserva de memoria.
+
+La proporción all-visible registrada es 74/74 = 100 %. Este dato refuerza la expectativa de evitar consultas al heap en el Index Only Scan del laboratorio anterior, pero no verifica el mapa página por página ni demuestra retrospectivamente cero Heap Fetches. Esa medición queda pendiente de ANALYZE.
+
+### Unidad 2 - Costo de un Seq Scan completo
+
+Un `Startup Cost` representa el trabajo inicial estimado antes de producir filas; no indica acceso remoto ni un tiempo real de espera. Un Seq Scan sencillo puede producir filas progresivamente. Un Sort convencional debe consumir la entrada y ordenarla antes de emitir filas. Por ello puede tener un costo inicial considerable, incluso cuando el hijo tiene startup cero.
+
+```mermaid
+flowchart LR
+ A[Heap] --> B[Seq Scan] --> C[Filas progresivas]
+ D[Heap] --> E[Seq Scan] --> F[Sort: consume entrada] --> G[Filas ordenadas]
+```
+
+**Hipótesis H01.2-01:** recorrido secuencial no paralelo, sin filtro ni expresiones adicionales; costo inicial 0, costo total 74 × 1 + 10000 × 0,01 = 174, cardinalidad 10000. Ancho aún no determinado.
+
+```sql
+EXPLAIN SELECT * FROM lab.customers;
+```
+
+```text
+Seq Scan on customers (cost=0.00..174.00 rows=10000 width=26)
+```
+
+![01-08 - Plan con costos de Seq Scan](images/tema-01/01-08-plan-costos-seq-scan.png)
+
+Hipótesis confirmada. El primer costo es startup; el segundo incluye el primero y representa completar el nodo. `rows` estima filas emitidas; `width` estima bytes promedio de cada fila emitida. El producto 10000 × 26 = 260000 bytes (253,91 KiB) es un volumen lógico estimado, no el tamaño físico del heap, que incluye cabeceras, alineación y espacio libre. Startup 0 no significa respuesta instantánea.
+
+### Unidad 3 - Selectividad y cardinalidad
+
+La selectividad es la fracción de filas que cumple una condición; una condición muy selectiva devuelve una fracción pequeña. Para una igualdad sencilla, cardinalidad estimada de salida = cardinalidad estimada de entrada × selectividad estimada. `rows` no indica necesariamente cuántas filas se examinan.
+
+En un Seq Scan completo con un filtro simple, el costo básico de acceder y procesar tuplas se mantiene y se añade la evaluación del filtro sobre las tuplas consideradas. Para los casos de este laboratorio: C = páginas × seq_page_cost + tuplas × (cpu_tuple_cost + cpu_operator_cost). No es una fórmula universal: las expresiones de proyección pueden agregar costo por fila de salida, y otros nodos o planes tienen componentes diferentes.
+
+#### Distribución uniforme: customers.region
+
+Antes de seleccionar un valor representativo se verifica la distribución real:
+
+```sql
+SELECT region, count(*) FROM lab.customers GROUP BY region;
+```
+
+![01-09 - Distribución real de region](images/tema-01/01-09-distribucion-real-region.png)
+
+Se observaron cinco valores, `Region 1` a `Region 5`, con 2000 filas cada uno: 20 % por valor. El valor `Norte`, utilizado para mostrar la propiedad Filter en 01.1, no existe en la distribución actual; se utiliza `Region 1` para estudiar coincidencias existentes.
+
+**Hipótesis H01.2-02:** Seq Scan no paralelo con startup 0, costo 174 + 10000 × 0,0025 = 199; width 26; cardinalidad posiblemente 2000 según el conteo, todavía sin comprobar estadísticas.
+
+```sql
+EXPLAIN SELECT * FROM lab.customers WHERE region = 'Region 1';
+```
+
+```text
+Seq Scan on customers (cost=0.00..199.00 rows=2000 width=26)
+  Filter: ((region)::text = 'Region 1'::text)
+```
+
+![01-10 - Plan de Seq Scan con filtro](images/tema-01/01-10-plan-costos-seq-scan-filtro.png)
+
+Hipótesis confirmada. El incremento de 25 unidades (25/174 = 14,37 %) coincide con el costo de evaluación de la condición, mientras la cardinalidad de salida disminuye 80 %. No se han medido tiempos reales. Las consultas devuelven resultados distintos y no constituyen una prueba de optimización equivalente.
+
+#### Origen de la estimación: pg_stats
+
+El planificador no necesita contar las coincidencias de cada consulta. Utiliza estadísticas recopiladas previamente. `null_frac` representa la fracción estimada de nulos; `n_distinct` es una cantidad estimada si es positivo, o una proporción negativa respecto al tamaño de la tabla; `most_common_vals` y `most_common_freqs` (MCV) corresponden por posición; `histogram_bounds` representa intervalos de valores fuera de MCV; `avg_width` estima bytes por valor.
+
+```sql
+SELECT schemaname, tablename, attname, null_frac, n_distinct,
+       most_common_vals, most_common_freqs, histogram_bounds, avg_width
+FROM pg_stats
+WHERE schemaname = 'lab' AND tablename = 'customers' AND attname = 'region';
+```
+
+![01-11 - Estadísticas de region](images/tema-01/01-11-estadisticas-distribucion-region.png)
+
+Se observaron null_frac=0, n_distinct=5, MCV Region 1 a Region 5, frecuencias {0.2,0.2,0.2,0.2,0.2}, histograma NULL y avg_width=9. La lista cubre toda la distribución observada, de modo que no queda distribución residual que representar en un histograma. NULL no implica ausencia general de estadísticas.
+
+```mermaid
+flowchart TD
+ A[pg_class: 10000 tuplas] --> C[Multiplicar]
+ B[pg_stats: Region 1 frecuencia 0.2] --> C
+ C --> D[2000 filas estimadas]
+ E[Conteo real: 2000] --> F[Error relativo: 0%]
+ D --> F
+```
+
+La estimación coincide con el conteo: |2000−2000| / 2000 = 0 %. Esto no garantiza exactitud para otras condiciones. El costo 199 y rows 2000 quedan reconstruidos; width 26 se estudiará en la unidad 5.
+
+#### Distribución no uniforme: sales.status
+
+Se reutiliza la distribución histórica comprobada en el capítulo 00: 900000 completed, 80000 pending y 20000 cancelled. El conteo no se repitió en esta sesión.
+
+```sql
+SELECT c.reltuples, c.relpages, s.attname, s.null_frac, s.n_distinct,
+       s.most_common_vals, s.most_common_freqs, s.histogram_bounds, s.avg_width
+FROM pg_stats s JOIN pg_class c ON c.oid = 'lab.sales'::regclass
+WHERE s.schemaname = 'lab' AND s.tablename = 'sales' AND s.attname = 'status';
+```
+
+![01-12 - Estadísticas de status](images/tema-01/01-12-estadisticas-distribucion-status.png)
+
+Se observaron reltuples=1000000, relpages=8265, null_frac=0, n_distinct=3, histograma NULL y avg_width=9.
+
+| Estado | Frecuencia histórica real | Frecuencia MCV | Filas estimadas (redondeadas) |
+|---|---:|---:|---:|
+| completed | 90 % | 0,9007 | 900700 |
+| pending | 8 % | 0,07963333 | 79633 |
+| cancelled | 2 % | 0,019666666 | 19667 |
+
+Las diferencias son compatibles con el muestreo de ANALYZE, sin atribuirlas exclusivamente a este mecanismo: falta un conteo actual independiente. Suponer una distribución uniforme de 1/3 daría unas 333333 filas para cada estado, muy distinto de las frecuencias observadas. MCV permite representar la asimetría.
+
+**Hipótesis H01.2-03:** si se utiliza Seq Scan no paralelo, con tamaño actual igual al estimado y constantes aplicables iguales a las verificadas, las tres consultas tienen costo 8265 + 1000000 × 0,01 + 1000000 × 0,0025 = 20765. La cardinalidad de salida varía, pero cada recorrido considera un millón de tuplas y evalúa el filtro sobre ellas. No se presupone que las tres estrategias elegidas sean iguales.
+
+```sql
+EXPLAIN SELECT * FROM lab.sales WHERE status = 'completed';
+EXPLAIN SELECT * FROM lab.sales WHERE status = 'pending';
+EXPLAIN SELECT * FROM lab.sales WHERE status = 'cancelled';
+```
+
+```text
+Seq Scan on sales (cost=0.00..20765.00 rows=900700 width=33)
+  Filter: ((status)::text = 'completed'::text)
+```
+
+![01-13 - Plan completed](images/tema-01/01-13-plan-costos-status-completed.png)
+
+```text
+Seq Scan on sales (cost=0.00..20765.00 rows=79633 width=33)
+  Filter: ((status)::text = 'pending'::text)
+```
+
+![01-14 - Plan pending](images/tema-01/01-14-plan-costos-status-pending.png)
+
+```text
+Gather (cost=1000.00..16440.03 rows=19667 width=33)
+  Workers Planned: 2
+  -> Parallel Seq Scan on sales (cost=0.00..13473.33 rows=8195 width=33)
+       Filter: ((status)::text = 'cancelled'::text)
+```
+
+![01-15 - Plan cancelled](images/tema-01/01-15-plan-costos-status-cancelled.png)
+
+Las tres cardinalidades coinciden con las predicciones. Los dos recorridos no paralelos confirman el costo 20765; el tercero selecciona otra estrategia, fuera de la condición inicial. El modelo no representa el peor caso: estima completar el nodo bajo la estrategia elegida. Incluso si ninguna fila satisface el filtro, un recorrido completo debe examinar las tuplas para determinarlo (salvo que el planificador pueda eliminar el recorrido o que se detenga anticipadamente). Reducir cardinalidad no reduce necesariamente trabajo de búsqueda. Las operaciones posteriores como Sort o Join sí pueden depender de las filas emitidas. El costo tampoco incluye conversión de resultados para el cliente ni transmisión o renderización, por lo que igualdad de costos no implica igualdad de tiempo de respuesta.
+
+### Ampliación aprobada - Modelo de costos paralelo
+
+El Parallel Seq Scan distribuye el recorrido entre procesos; Gather reúne las filas en el líder, que también puede participar en la parte paralela. Workers Planned indica trabajadores previstos, no trabajadores realmente iniciados. La cantidad efectiva y distribución de trabajo requieren ejecutar el plan.
+
+```mermaid
+flowchart BT
+ A[Heap sales] --> B[Parallel Seq Scan]
+ B --> C[Worker 1]
+ B --> D[Worker 2]
+ B --> E[Leader participante]
+ C --> F[Gather en líder]
+ D --> F
+ E --> F
+ F --> G[19667 filas estimadas]
+```
+
+Se verifican las constantes sin modificarlas:
+
+```sql
+SELECT name, setting, unit, boot_val FROM pg_settings
+WHERE name IN ('parallel_setup_cost', 'parallel_tuple_cost',
+ 'parallel_leader_participation', 'max_parallel_workers_per_gather',
+ 'max_parallel_workers', 'max_worker_processes', 'min_parallel_table_scan_size')
+ORDER BY name;
+```
+
+![01-16 - Contexto del modelo paralelo](images/tema-01/01-16-contexto-modelo-costos-paralelo.png)
+
+| Parámetro | setting (igual a boot_val) |
+|---|---:|
+| max_parallel_workers | 8 |
+| max_parallel_workers_per_gather | 2 |
+| max_worker_processes | 8 |
+| min_parallel_table_scan_size | 1024 bloques de 8 KiB = 8 MiB |
+| parallel_leader_participation | on |
+| parallel_setup_cost | 1000 |
+| parallel_tuple_cost | 0,1 |
+
+El umbral de tamaño es un requisito de consideración, no garantía de selección. `boot_val` identifica el valor incorporado por defecto.
+
+#### Reconstrucción del nodo hijo
+
+El código fuente oficial de PostgreSQL 17.12 (`cost_seqscan`, `get_parallel_divisor`, `cost_gather`) fue consultado durante la consolidación. Confirma que el costo CPU se divide por el divisor paralelo, el costo de páginas no se divide y la cardinalidad del hijo se ajusta por el mismo divisor. Con participación del líder, este divisor es W + max(0, 1 − 0,3W); el factor 0,3 es una heurística interna y no una medición de CPU. Para dos trabajadores, D=2,4.
+
+| Componente | Cálculo |
+|---|---:|
+| Acceso | 8265 × 1 = 8265 |
+| CPU básica | 10000 / 2,4 ≈ 4166,67 |
+| Filtro | 2500 / 2,4 ≈ 1041,67 |
+| Total sin redondeos intermedios | 8265 + 12500 / 2,4 = 13473,33 |
+
+Rows del hijo ≈ 19667 / 2,4 = 8195. No implica que cada proceso emita exactamente esa cantidad.
+
+#### Reconstrucción de Gather
+
+El costo total incluye el hijo, el costo fijo de preparación y el costo de comunicación imputado por fila estimada de salida de Gather. Startup = 0 + 1000 = 1000. Total = 13473,333… + 1000 + 19667 × 0,1 = 16440,03, coincidiendo con el plan. El cargo de comunicación usa todas las filas estimadas de Gather en el modelo, no un conteo medido de filas transmitidas entre procesos.
+
+| Estado | Seq Scan no paralelo | Gather hipotético con dos trabajadores |
+|---|---:|---:|
+| completed | 20765,00 (observado) | 104543,33 |
+| pending | 20765,00 (observado) | 22436,63 |
+| cancelled | 20765,00 (hipotético) | 16440,03 (observado) |
+
+La selección observada es coherente con estas comparaciones. Las alternativas no seleccionadas son reconstrucciones, no planes obtenidos ni una traza exhaustiva de las decisiones del planificador.
+
+El punto de equilibrio de estas dos alternativas, manteniendo las condiciones, se obtiene de 20765 = 13473,333… + 1000 + 0,1N; N ≈ 62916,67 filas (6,29 %). No es un umbral universal. Cambiar tamaño, costos, expresiones, índices o número de trabajadores cambia la comparación.
+
+#### Cambiar el modelo no equivale a optimizar
+
+Si hipotéticamente parallel_tuple_cost disminuye a 0,01, el costo de Gather para cancelled se reduce a 13473,333… + 1000 + 19667 × 0,01 = 14670,00. El hijo permanece igual. La alternativa paralela se vuelve más atractiva frente a la serial en el modelo, pero la transferencia física no se acelera por cambiar una constante. No se aplicó ese cambio ni se midieron tiempos. Para determinar una mejora real se necesitan consultas funcionalmente equivalentes, condiciones comparables y mediciones de ejecución; EXPLAIN ANALYZE ejecuta la sentencia.
+
+### Resultados parciales y continuidad
+
+Unidades 1–3 y ampliación completadas. Evidencias 01-07 a 01-16 validadas visualmente; su publicación no se ha verificado en este corte. Se reconstruyeron los costos seriales y paralelos y las cardinalidades de los escenarios estudiados. No hubo cambios de datos, estructuras o configuración; no hay limpieza necesaria. No se probaron mejoras de rendimiento. Pendientes: unidad 4 (costos de acceso mediante índices, precisar alcance antes de la actividad), unidad 5 (width de 26 y 33 bytes), evaluación integradora y cierre de 01.2. La siguiente evidencia, si corresponde, será 01-17 previa comprobación de numeración.
+
+### Referencias - PostgreSQL 17
+
+- [Using EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html)
+- [Planner Cost Constants](https://www.postgresql.org/docs/17/runtime-config-query.html#RUNTIME-CONFIG-QUERY-CONSTANTS)
+- [pg_class](https://www.postgresql.org/docs/17/catalog-pg-class.html)
+- [pg_stats](https://www.postgresql.org/docs/17/view-pg-stats.html)
+- [ANALYZE](https://www.postgresql.org/docs/17/sql-analyze.html)
+- [Row Estimation Examples](https://www.postgresql.org/docs/17/row-estimation-examples.html)
+- [How Parallel Query Works](https://www.postgresql.org/docs/17/how-parallel-query-works.html)
+- [Código fuente 17.12: costsize.c](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/optimizer/path/costsize.c) - funciones verificadas: cost_seqscan, get_parallel_divisor, cost_gather.

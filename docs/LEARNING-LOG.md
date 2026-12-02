@@ -52,6 +52,16 @@
 - Decisiones: corte excepcional solicitado al terminar 01.1; documentación impersonal y autónoma. Sin cambios de datos, índices o configuración.
 - Estado: 01.1 completado pedagógicamente; capítulo en curso, 1 de 6. Pendiente publicación y verificación de seis capturas y documentos; siguiente 01.2, previa preparación y aprobación del diseño.
 
+## 2026-12-02 - Módulo 01 (corte parcial 01.2)
+
+- Actividades: unidades 1–3 y ampliación paralela aprobada y completada; [capítulo 01](01-explain-analyze-buffers.md), evidencias 01-07 a 01-16 validadas visualmente.
+- Conocimientos demostrados: cálculo de costos seriales, selectividad, MCV, diferencia entre entrada y salida, identificación del cargo de transferencia en Gather y necesidad de comparar alternativas y ejecución real.
+- Refuerzos: explicar startup antes de preguntar; corregir multiplicaciones de frecuencias y aplicar costo del filtro a tuplas consideradas, no solo emitidas. Se aclaró por qué el costo de un Seq Scan completo no representa peor caso. El refuerzo se consideró suficiente sin nuevas capturas.
+- Decisiones: utilizar Region 1 en lugar de Norte tras comprobar distribución; incorporar conteo adicional como evidencia; ampliar modelo paralelo con aprobación expresa; corte documental excepcional acordado antes de unidad 4.
+- Control técnico: reconstruidos 174, 199, 20765, 13473,33 y 16440,03; código fuente 17.12 verificado al consolidar. No hubo mediciones reales ni cambios de configuración.
+- Observaciones para retrospectiva: introducir todos los fundamentos requeridos antes de evaluar; comprobar valores de filtros contra datos existentes; evitar cálculos repetitivos cuando ya se demuestra el razonamiento. No se aprobaron cambios metodológicos en este corte.
+- Estado: 01.2 en curso; capítulo 1 de 6 laboratorios completados. Pendiente publicación y verificación de evidencias y documentos. Retomar unidad 4, luego unidad 5 y evaluación; revisar protocolo de preparación y alcance antes de continuar. Próxima evidencia prevista 01-17, sujeta a verificación de secuencia.
+
 ## Plantilla de sesión
 - Fecha y módulo:
 - Objetivo:
