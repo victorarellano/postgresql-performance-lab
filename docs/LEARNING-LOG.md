@@ -62,6 +62,16 @@
 - Observaciones para retrospectiva: introducir todos los fundamentos requeridos antes de evaluar; comprobar valores de filtros contra datos existentes; evitar cálculos repetitivos cuando ya se demuestra el razonamiento. No se aprobaron cambios metodológicos en este corte.
 - Estado: 01.2 en curso; capítulo 1 de 6 laboratorios completados. Pendiente publicación y verificación de evidencias y documentos. Retomar unidad 4, luego unidad 5 y evaluación; revisar protocolo de preparación y alcance antes de continuar. Próxima evidencia prevista 01-17, sujeta a verificación de secuencia.
 
+## 2026-12-04 - Módulo 01 (cierre 01.2)
+
+- Actividades: unidades 4–5 y evaluación integradora completadas; [capítulo 01](01-explain-analyze-buffers.md), evidencias 01-17 a 01-27 validadas visualmente.
+- Conocimientos demostrados: costo inicial B-tree, entradas estimadas, I/O y CPU de índice y heap, selectividad y elección de acceso, width de proyección; reconstrucción de costo serial para sales. Se contrastaron costos de alternativas de la misma consulta.
+- Refuerzos: distinguir costo de filtro de acceso a páginas; no comparar consultas diferentes como alternativas; costo estimado no determina tiempo real; cardinalidad puede diferir por muestreo además de desactualización; width suma columnas proyectadas. Se corrigieron las respuestas durante la evaluación; no se realizó una segunda prueba independiente.
+- Decisiones: instalación aprobada de pageinspect, sin cambios de datos, índices o parámetros; registrar discrepancia del umbral y diferir investigación por decisión del estudiante. Cierre de sesión tras consolidación.
+- Observaciones para retrospectiva: presentar fórmulas y significado de variables antes de pedir cálculos; verificar incógnitas (altura) en vez de inferirlas; responder dudas concretas sin extensiones innecesarias; estimaciones de duración superadas ampliamente; evitar confirmaciones repetitivas. Limitar evaluación a contenidos enseñados: se anuló la calificación de una pregunta que exigía herramientas de laboratorios futuros y se sustituyó por una pregunta de costos. No se aprueban cambios metodológicos en este corte.
+- Control técnico: igualdad 8,3025 reconstruida; cuatro escenarios de selectividad confirmados; cambio observado 51,85–51,86 %, discrepancia pendiente. Width 26/33 reconstruido y proyección 22 comprobada. No hubo mediciones reales.
+- Estado: 01.2 completado pedagógicamente; capítulo en curso, 2 de 6. Pendiente incorporación y publicación de documentos y verificación de rutas. Siguiente 01.3, previa preparación y aprobación del diseño. Próxima evidencia 01-28, sujeta a verificación de secuencia.
+
 ## Plantilla de sesión
 - Fecha y módulo:
 - Objetivo:

@@ -2,7 +2,7 @@
 
 [Inicio](../README.md) · [Roadmap](../ROADMAP.md) · [Capítulo anterior](00-ambiente-reproducible.md)
 
-**Estado:** 🟨 En curso - 1 de 6 laboratorios validados. Corte: 2026-12-02.
+**Estado:** 🟨 En curso - 2 de 6 laboratorios validados. Corte: 2026-12-04.
 
 ## Objetivo y alcance
 
@@ -11,7 +11,7 @@ Interpretar cómo PostgreSQL selecciona y ejecuta planes, distinguir estimacione
 | Laboratorio | Objetivo | Estado |
 |---|---|---|
 | 01.1 | Fundamentos de los planes de ejecución | Completado |
-| 01.2 | EXPLAIN y estimaciones del planificador | En curso |
+| 01.2 | EXPLAIN y estimaciones del planificador | Completado |
 | 01.3 | EXPLAIN ANALYZE y ejecución real | Pendiente |
 | 01.4 | BUFFERS y acceso a datos | Pendiente |
 | 01.5 | Interpretación de planes con múltiples nodos | Pendiente |
@@ -244,11 +244,11 @@ Se validó la interpretación de estrategias, propiedades y jerarquía, y se acl
 
 ## 01.2 - EXPLAIN y estimaciones del planificador
 
-**Estado:** En curso. Unidades 1–3 y ampliación paralela validadas; unidades 4–5 y evaluación pendientes.
+**Estado:** Completado. Unidades 1–5, ampliación paralela y evaluación integradora validadas.
 
 ### Objetivo y escenario
 
-Comprender cómo el planificador estima trabajo y cardinalidad antes de ejecutar una consulta. Se reutiliza PostgreSQL 17.12, `performance_lab`, pgAdmin y los datos sintéticos del capítulo 00. El laboratorio es de diagnóstico: no modifica datos, índices ni configuración; no mide tiempos reales ni actividad de buffers. Las consultas de catálogo y conteo sí se ejecutan; los EXPLAIN aquí utilizados no ejecutan la consulta principal.
+Comprender cómo el planificador estima trabajo y cardinalidad antes de ejecutar una consulta. Se reutiliza PostgreSQL 17.12, `performance_lab`, pgAdmin y los datos sintéticos del capítulo 00. El laboratorio es de diagnóstico: no modifica datos, índices ni parámetros de configuración; incorpora pageinspect con aprobación; no mide tiempos reales ni actividad de buffers. Las consultas de catálogo y conteo sí se ejecutan; los EXPLAIN aquí utilizados no ejecutan la consulta principal.
 
 ### Unidad 1 - Contexto del modelo de costos
 
@@ -517,9 +517,217 @@ El punto de equilibrio de estas dos alternativas, manteniendo las condiciones, s
 
 Si hipotéticamente parallel_tuple_cost disminuye a 0,01, el costo de Gather para cancelled se reduce a 13473,333… + 1000 + 19667 × 0,01 = 14670,00. El hijo permanece igual. La alternativa paralela se vuelve más atractiva frente a la serial en el modelo, pero la transferencia física no se acelera por cambiar una constante. No se aplicó ese cambio ni se midieron tiempos. Para determinar una mejora real se necesitan consultas funcionalmente equivalentes, condiciones comparables y mediciones de ejecución; EXPLAIN ANALYZE ejecuta la sentencia.
 
-### Resultados parciales y continuidad
+### Unidad 4 - Costos de acceso mediante índices
 
-Unidades 1–3 y ampliación completadas. Evidencias 01-07 a 01-16 validadas visualmente; su publicación no se ha verificado en este corte. Se reconstruyeron los costos seriales y paralelos y las cardinalidades de los escenarios estudiados. No hubo cambios de datos, estructuras o configuración; no hay limpieza necesaria. No se probaron mejoras de rendimiento. Pendientes: unidad 4 (costos de acceso mediante índices, precisar alcance antes de la actividad), unidad 5 (width de 26 y 33 bytes), evaluación integradora y cierre de 01.2. La siguiente evidencia, si corresponde, será 01-17 previa comprobación de numeración.
+**Objetivo:** reconstruir el costo de un Index Scan B-tree y explicar la elección de acceso al variar la selectividad. Se conserva PostgreSQL 17.12, la base performance_lab, los datos y parámetros anteriores. No se crean índices ni se cambian parámetros. Se incorpora pageinspect con aprobación para inspeccionar metadatos del índice (véase el capítulo 00).
+
+#### 4.1 Caracterización
+
+```sql
+SELECT t.relname AS table_name,t.reltuples AS table_tuples,t.relpages AS table_pages,
+       i.relname AS index_name,i.reltuples AS index_tuples,i.relpages AS index_pages,
+       pg_relation_size(i.oid) AS index_bytes,s.n_distinct,s.correlation
+FROM pg_class t JOIN pg_index ix ON ix.indrelid=t.oid
+JOIN pg_class i ON i.oid=ix.indexrelid
+JOIN pg_stats s ON s.schemaname='lab' AND s.tablename=t.relname AND s.attname='customer_id'
+WHERE t.oid='lab.customers'::regclass AND ix.indisprimary;
+```
+
+![01-17 - Caracterización del índice](images/tema-01/01-17-caracterizacion-indice-customers.png)
+
+| Indicador | Valor observado |
+|---|---:|
+| Tuplas estimadas de tabla e índice | 10000 cada uno |
+| Páginas del heap | 74 |
+| Páginas del índice | 30 |
+| Tamaño del índice | 245760 bytes (240 KiB) |
+| n_distinct | -1 |
+| correlation | 1 |
+
+El índice representa 30/74 = 40,54 % del tamaño del heap principal. La suma de ambos tamaños principales es 832 KiB; no equivale necesariamente al tamaño total de la relación con sus estructuras auxiliares. n_distinct=-1 indica una proporción estimada de valores distintos igual al número de filas. La correlación mide la relación estadística entre el orden lógico de valores y el orden físico: cerca de +1 o -1 favorece accesos agrupados; cerca de cero sugiere dispersión. No es una medición de páginas realmente leídas.
+
+#### 4.2 Modelo de costos
+
+Para un Index Scan simple, no paralelo, de un solo recorrido B-tree, con proyección directa y sin filtros residuales, el costo total se descompone en cinco componentes:
+
+```mermaid
+flowchart LR
+ A[Descenso B-tree: CPU inicial] --> B[Entradas del índice: I/O y CPU]
+ B --> C[TID: referencia al heap]
+ C --> D[Heap: I/O y CPU]
+```
+
+C_total = C_inicio + C_IO_indice + C_CPU_indice + C_IO_heap + C_CPU_heap.
+
+Una entrada hoja contiene la clave y una referencia TID al heap. La cantidad estimada de entradas procesadas (Nb) no es el total de entradas del índice (Nt), ni necesariamente la cardinalidad final. Para igualdad sobre todas las columnas clave de un índice único, el modelo B-tree estima una entrada bajo las condiciones de esta consulta. Los rangos pueden abarcar muchas entradas. Los filtros residuales pueden reducir la salida sin reducir las entradas recorridas.
+
+| Símbolo | Significado | Valor para igualdad |
+|---|---|---:|
+| Nt | Entradas totales estimadas | 10000 |
+| Nb | Entradas estimadas del recorrido | 1 |
+| Pi | Páginas totales del índice | 30 |
+| Ph | Páginas totales del heap | 74 |
+| Nh | Tuplas estimadas a recuperar del heap | 1 |
+| S | Selectividad del índice | 0,0001 |
+| r | Correlación | 1 |
+| q | Operadores de condición del índice en este caso | 1 |
+| Cr / Cs | random_page_cost / seq_page_cost | 4 / 1 |
+| Ci / Ct / Co | cpu_index_tuple_cost / cpu_tuple_cost / cpu_operator_cost | 0,005 / 0,01 / 0,0025 |
+
+Las fórmulas se basan en btcostestimate y genericcostestimate (selfuncs.c) y cost_index (costsize.c), versión REL_17_12. No son universales para todos los tipos de índice, recorridos repetidos, expresiones o planes. Se presupone que las constantes aplicables al índice coinciden con las registradas; la coincidencia experimental respalda el cálculo, pero no sustituye la inspección independiente del tablespace del índice.
+
+#### 4.3 Reconstrucción de la igualdad por clave primaria
+
+**Hipótesis H01.2-04:** Index Scan, startup 0,29, total 8,30, rows 1, width 26.
+
+**CPU inicial.** C_inicio = ceil(log2(Nt)) × Co + (h+1) × 50 × Co. El primer término aproxima comparaciones; el segundo imputa CPU por nivel, incluida la hoja. 50 es DEFAULT_PAGE_CPU_MULTIPLIER, no una cantidad medida de operaciones. La altura h se verifica, no se deduce del número de páginas.
+
+```sql
+SELECT name, default_version, installed_version
+FROM pg_available_extensions WHERE name='pageinspect';
+-- Instalar si falta, con privilegios adecuados y aprobación:
+CREATE EXTENSION pageinspect;
+SELECT * FROM bt_metap('lab.customers_pkey');
+```
+
+![01-18 - Metadatos B-tree](images/tema-01/01-18-altura-btree-customers.png)
+
+Se observó root=3, level=1, fastroot=3, fastlevel=1, version=4 (formato B-tree, no versión de extensión). El nivel cero corresponde a hojas; el recorrido tiene dos niveles. El costo inicial es 14 × 0,0025 + 2 × 50 × 0,0025 = 0,285. No incluye un cargo independiente de I/O para niveles superiores, que el modelo supone habitualmente en caché.
+
+**I/O del índice.** Páginas estimadas = ceil(Nb × Pi / Nt) = ceil(1 × 30 / 10000) = 1. C_IO_indice = 1 × Cr = 4. El redondeo hacia arriba evita imputar fracciones de página en esta aproximación. No representa un conteo de lecturas físicas.
+
+**CPU del índice.** C_CPU_indice = Nb × (Ci + q × Co) = 1 × (0,005 + 0,0025) = 0,0075.
+
+**I/O del heap.** El modelo interpola Cmax + r² × (Cmin − Cmax). Cmax corresponde al acceso sin correlación (estimación de páginas con el modelo de caché de index_pages_fetched); Cmin al acceso perfectamente correlacionado. Con r=1 basta calcular Cmin. Páginas = ceil(S × Ph) = ceil(0,0001 × 74) = 1. Para al menos una página, Cmin = Cr + (páginas − 1) × Cs = 4. Con una sola página no se obtiene ahorro por accesos secuenciales adicionales.
+
+**CPU del heap.** C_CPU_heap = Nh × Ct = 1 × 0,01 = 0,01. No hay filtro residual ni expresiones adicionales.
+
+| Componente | Costo |
+|---|---:|
+| Inicio | 0,285 |
+| I/O índice | 4 |
+| CPU índice | 0,0075 |
+| I/O heap | 4 |
+| CPU heap | 0,01 |
+| Total | 8,3025 |
+
+```sql
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id = 500;
+```
+
+```text
+Index Scan using customers_pkey on customers (cost=0.29..8.30 rows=1 width=26)
+  Index Cond: (customer_id = 500)
+```
+
+![01-19 - Validación de costos](images/tema-01/01-19-plan-costos-index-scan.png)
+
+Hipótesis confirmada a la precisión mostrada. El I/O representa 8/8,3025 ≈ 96,36 % del costo estimado, no del tiempo real.
+
+#### 4.4 Selectividad variable
+
+**Hipótesis H01.2-05:** para rangos de 1, 10 y 50 % se seleccionará Index Scan; para 90 %, Seq Scan. Con correlación 1 y una condición simple, reutilizar las fórmulas anteriores sustituyendo Nb y Nh por N y S por N/10000. El Seq Scan completo cuesta 74 × 1 + 10000 × (0,01 + 0,0025) = 199.
+
+| Componente | 100 | 1000 | 5000 | 9000 |
+|---|---:|---:|---:|---:|
+| Inicio | 0,285 | 0,285 | 0,285 | 0,285 |
+| I/O índice | 4 | 12 | 60 | 108 |
+| CPU índice | 0,75 | 7,5 | 37,5 | 67,5 |
+| I/O heap | 4 | 11 | 40 | 70 |
+| CPU heap | 1 | 10 | 50 | 90 |
+| Total calculado | 10,035 | 40,785 | 187,785 | 335,785 |
+
+```sql
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id <= 100;
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id <= 1000;
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id <= 5000;
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id <= 9000;
+```
+
+| Selectividad estimada | Plan observado | Startup | Total | Rows | Width |
+|---|---|---:|---:|---:|---:|
+| 1 % | Index Scan | 0,29 | 10,04 | 100 | 26 |
+| 10 % | Index Scan | 0,29 | 40,78 | 1000 | 26 |
+| 50 % | Index Scan | 0,29 | 187,78 | 5000 | 26 |
+| 90 % | Seq Scan | 0 | 199 | 9000 | 26 |
+
+![01-20 - Selectividad 1 %](images/tema-01/01-20-plan-costos-index-selectividad-01.png)
+
+![01-21 - Selectividad 10 %](images/tema-01/01-21-plan-costos-index-selectividad-10.png)
+
+![01-22 - Selectividad 50 %](images/tema-01/01-22-plan-costos-index-selectividad-50.png)
+
+![01-23 - Selectividad 90 %](images/tema-01/01-23-plan-costos-index-selectividad-90.png)
+
+Hipótesis confirmada en los cuatro casos. Las diferencias de 0,01 respecto al redondeo decimal inicialmente previsto son compatibles con representación numérica; causa exacta no verificada. A 50 %, la diferencia observada frente al Seq Scan calculado es 199−187,78=11,22 (5,64 %). A 90 % el costo del Index Scan es hipotético, no un plan observado.
+
+#### 4.5 Umbral observado y límites del modelo
+
+El costo reconstruido del Index Scan para N entradas es:
+
+C(N) = 0,285 + 4 × ceil(30N/10000) + 0,0175N + 3 + ceil(74N/10000).
+
+Para N positivos en este escenario, la fórmula presenta escalones. La primera superación de 199 en el modelo simplificado ocurre entre 5270 (198,51) y 5271 (199,5275), es decir 52,70–52,71 %. Se corrige así el cálculo preliminar de la sesión.
+
+```sql
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id <= 5185;
+EXPLAIN SELECT * FROM lab.customers WHERE customer_id <= 5186;
+```
+
+| N | Selectividad | Index Scan calculado | Plan observado | Costo observado |
+|---:|---:|---:|---|---:|
+| 5185 | 51,85 % | 197,0225 | Index Scan | 197,02 |
+| 5186 | 51,86 % | 197,04 | Seq Scan | 199 |
+
+![01-24 - Límite inferior](images/tema-01/01-24-plan-costos-selectividad-limite-inferior.png)
+
+![01-25 - Límite superior](images/tema-01/01-25-plan-costos-selectividad-limite-superior.png)
+
+El cambio observado entre estas consultas precede al cruce aritmético. El costo del Index Scan no seleccionado no se observó directamente. No se ha demostrado la causa de la discrepancia; la comparación de costos reconstruidos no reproduce necesariamente todos los criterios de selección de caminos del planificador. Se conserva el resultado experimental y se difiere la investigación. No se fuerza ningún plan ni se generaliza el umbral a otras tablas.
+
+### Unidad 5 - Interpretación y reconstrucción de width
+
+Width estima bytes promedio por fila emitida por un nodo. En una proyección simple de columnas, se puede reconstruir sumando avg_width de las columnas solicitadas; no incluye todo el almacenamiento físico de una tupla. La longitud máxima declarada de varchar no equivale a su ancho medio observado.
+
+```sql
+SELECT tablename, attname, avg_width FROM pg_stats
+WHERE schemaname='lab' AND tablename IN ('customers','sales')
+ORDER BY tablename, attname;
+```
+
+![01-26 - Ancho promedio por columna](images/tema-01/01-26-estadisticas-ancho-columnas.png)
+
+| Tabla | Columnas y ancho promedio en bytes | Total |
+|---|---|---:|
+| customers | customer_id 4, name 13, region 9 | 26 |
+| sales | customer_id 4, product_id 4, quantity 4, sale_date 4, sale_id 8, status 9 | 33 |
+
+**Hipótesis H01.2-06:** comprobar el efecto de reducir la proyección sobre width y costo del recorrido completo.
+
+```sql
+EXPLAIN SELECT name, region FROM lab.customers;
+```
+
+```text
+Seq Scan on customers (cost=0.00..174.00 rows=10000 width=22)
+```
+
+![01-27 - Proyección y width](images/tema-01/01-27-plan-width-proyeccion.png)
+
+Width = 13+9=22; se excluyen los cuatro bytes de customer_id. El costo sigue siendo 174 porque se recorren las mismas páginas y tuplas sin filtros ni expresiones adicionales. Reducir width puede influir en otros nodos; no se afirma que nunca afecte costos. La proyección sale_id,status de sales permite predecir width=8+9=17 y costo serial 8265+1000000×0,01=18265. Esta última consulta no se ejecutó.
+
+### Evaluación integradora y cierre de 01.2
+
+Criterios técnicos validados: distinguir costo de acceso y CPU, entrada y salida, selectividad y elección de estrategia, estadísticas y cardinalidad, y ancho de proyección. Para una misma consulta de igualdad, comparar 8,3025 con 199 justifica la preferencia estimada por Index Scan; no demuestra mejora real. Consultas con filtros diferentes no son alternativas equivalentes. Las estadísticas pueden diferir por muestreo o cambios de datos; una discrepancia no demuestra desactualización.
+
+**Estado: Completado.** Unidades 1–5 y evaluación integradora validadas, con refuerzos registrados en LEARNING-LOG. Evidencias 01-01 a 01-27 del capítulo; las nuevas capturas 01-17 a 01-27 se validaron visualmente durante la sesión, publicación pendiente de verificación. No se midieron tiempos ni buffers. No se modificaron datos, índices ni parámetros; pageinspect permanece instalado como herramienta de diagnóstico aprobada. No se requiere limpieza de datos. Siguiente: 01.3, previa preparación y aprobación de diseño.
+
+### Referencias adicionales - PostgreSQL 17
+
+- [pageinspect](https://www.postgresql.org/docs/17/pageinspect.html)
+- [pg_stats](https://www.postgresql.org/docs/17/view-pg-stats.html)
+- [selfuncs.c REL_17_12](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/utils/adt/selfuncs.c): btcostestimate, genericcostestimate.
+- [costsize.c REL_17_12](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/optimizer/path/costsize.c): cost_index, index_pages_fetched, cost_seqscan.
 
 ### Referencias - PostgreSQL 17
 

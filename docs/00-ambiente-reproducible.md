@@ -443,6 +443,24 @@ Resultado: performance_lab, false, 1000000. La consulta verifica ausencia de la 
 
 Todos los criterios técnicos se cumplieron. No se necesitó script destructivo de reinicialización porque se utilizó una base independiente. Las huellas coincidentes respaldan persistencia y reproducibilidad lógica; no garantizan igualdad física, tiempos, caché ni planes. No se han realizado optimizaciones. Las 33 rutas de evidencia y los tres scripts están publicados; las capturas respaldan las observaciones de cada actividad.
 
+## Ampliación del ambiente reproducible - pageinspect
+
+Incorporación aprobada durante 01.2, unidad 4, para inspeccionar metadatos B-tree en PostgreSQL 17.12. La extensión se instala en cada base que la necesite; no requiere reiniciar el servidor ni modifica los datos sintéticos o los índices existentes. Sí modifica el catálogo. Utilizar exclusivamente el ambiente aislado y una cuenta autorizada; las funciones de inspección de bajo nivel requieren superusuario.
+
+```sql
+SELECT current_database(), current_setting('server_version');
+SELECT name, default_version, installed_version
+FROM pg_available_extensions WHERE name='pageinspect';
+-- En performance_lab, si no está instalada:
+CREATE EXTENSION IF NOT EXISTS pageinspect;
+SELECT extname, extversion FROM pg_extension WHERE extname='pageinspect';
+SELECT * FROM bt_metap('lab.customers_pkey');
+```
+
+Antes de instalar se observó default_version=1.12 e installed_version NULL. La instalación fue confirmada y bt_metap ejecutado correctamente; no se registró todavía extversion instalada. La consulta de verificación se incluye para futuras reproducciones. La evidencia [01-18](images/tema-01/01-18-altura-btree-customers.png) muestra level=fastlevel=1 y root=fastroot=3. El campo version=4 corresponde al formato del B-tree, no a la extensión. No se modifican los scripts de generación; este paso adicional debe repetirse al crear una base nueva que requiera la inspección.
+
+Referencia: [pageinspect PostgreSQL 17](https://www.postgresql.org/docs/17/pageinspect.html).
+
 ## Retrospectiva del proceso
 
 El registro de evaluación metodológica y sus decisiones se conserva por separado en [RETROSPECTIVES.md](RETROSPECTIVES.md).

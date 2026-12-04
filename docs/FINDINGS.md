@@ -92,6 +92,27 @@
 - Aplicación: comparar costos completos de planes; no generalizar umbral calculado de 6,29 % ni confundir modificar constantes con mejorar ejecución. No se iniciaron trabajadores mediante EXPLAIN ni se midieron tiempos.
 - Referencia: [costsize.c 17.12](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/optimizer/path/costsize.c), funciones cost_seqscan, get_parallel_divisor y cost_gather.
 
+## F-014 - Reconstrucción de costo B-tree para igualdad única
+- Laboratorio: 01.2; PostgreSQL 17.12.
+- Observación: [caracterización](images/tema-01/01-17-caracterizacion-indice-customers.png), [altura](images/tema-01/01-18-altura-btree-customers.png), [plan](images/tema-01/01-19-plan-costos-index-scan.png). 30 páginas de índice, 74 de heap, 10000 entradas estimadas, correlación 1, fastlevel 1.
+- Interpretación: inicio 0,285; I/O índice 4; CPU índice 0,0075; I/O heap 4; CPU heap 0,01; total 8,3025, coincidente con 8,30 mostrado. No son lecturas ni tiempos medidos.
+- Aplicación: verificar metadatos, estadísticas, constantes y condiciones de búsqueda antes de reconstruir costos. No extrapolar a recorridos repetidos ni otros tipos de índice.
+- Referencias: [selfuncs.c](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/utils/adt/selfuncs.c), [costsize.c](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/optimizer/path/costsize.c).
+
+## F-015 - Cambio de estrategia no coincide con cruce aritmético simplificado
+- Laboratorio: 01.2; PostgreSQL 17.12. Estado: investigación diferida.
+- Observación: [51,85 %](images/tema-01/01-24-plan-costos-selectividad-limite-inferior.png) Index Scan 197,02; [51,86 %](images/tema-01/01-25-plan-costos-selectividad-limite-superior.png) Seq Scan 199. El modelo simplificado estima 197,0225 y 197,04 respectivamente para Index Scan.
+- Interpretación: el cruce aritmético corregido ocurre entre 5270 y 5271 entradas (52,70–52,71 %), pero el cambio observado es anterior. Causa no confirmada. No se observó directamente el costo de la alternativa descartada.
+- Aplicación: conservar evidencia del motor; investigar posteriormente comparación de caminos, costos internos y estimaciones sin asumir que el menor costo reconstruido garantiza selección. No generalizar umbrales ni forzar planes como solución.
+- Referencia: [costsize.c](https://github.com/postgres/postgres/blob/REL_17_12/src/backend/optimizer/path/costsize.c).
+
+## F-016 - Width depende de la proyección
+- Laboratorio: 01.2; PostgreSQL 17.12.
+- Observación: [avg_width](images/tema-01/01-26-estadisticas-ancho-columnas.png), [proyección](images/tema-01/01-27-plan-width-proyeccion.png). customers 26 bytes para SELECT *, 22 para name,region; ambos Seq Scan costo 174. sales 33 bytes para todas las columnas.
+- Interpretación: width estima ancho de salida, no tamaño físico completo de la tupla. La proyección simple no cambia el costo de este recorrido completo.
+- Aplicación: considerar ancho y cardinalidad de salida al interpretar operaciones posteriores; no inferir mejora real de una reducción de width.
+- Referencia: [pg_stats](https://www.postgresql.org/docs/17/view-pg-stats.html).
+
 ## Plantilla de hallazgo
 - ID y título:
 - Laboratorio y versión PostgreSQL:
